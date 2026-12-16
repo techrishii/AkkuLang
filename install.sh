@@ -1,62 +1,44 @@
-$ErrorActionPreference = "Stop"
+#!/usr/bin/env bash
 
-# Configuration
-$InstallDir = "C:\Program Files\AkkuLang"
-$FileName = "main.exe"
+set -e
 
-$DownloadUrl = "https://raw.githubusercontent.com/techrishii/AkkuLang/main/Windows/main.exe"
+APP_NAME="AkkuLang"
+FILE_NAME="akku"
+INSTALL_DIR="/usr/local/bin"
 
-$Destination = Join-Path $InstallDir $FileName
+DOWNLOAD_URL="https://raw.githubusercontent.com/techrishii/AkkuLang/main/linux/main"
 
-Write-Host "`n==================================" -ForegroundColor Cyan
-Write-Host "         AKKULANG INSTALLER"
-Write-Host "==================================`n" -ForegroundColor Cyan
+echo ""
+echo "=================================="
+echo "         AKKULANG INSTALLER"
+echo "=================================="
+echo ""
 
-try {
-    # 1. Create installation directory
-    if (!(Test-Path $InstallDir)) {
-        Write-Host "[+] Creating AkkuLang directory..."
-        New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-    }
+TEMP_FILE="$(mktemp)"
+trap 'rm -f "$TEMP_FILE"' EXIT
 
-    # 2. Download executable
-    Write-Host "[+] Downloading AkkuLang..."
+try_install() {
+    echo "[+] Downloading AkkuLang..."
 
-    Invoke-WebRequest -Uri $DownloadUrl -OutFile $Destination
+    curl -fL "$DOWNLOAD_URL" -o "$TEMP_FILE"
 
-    # 3. Verify download
-    if (!(Test-Path $Destination) -or (Get-Item $Destination).Length -eq 0) {
-        throw "Download failed or file is empty."
-    }
+    if [ ! -s "$TEMP_FILE" ]; then
+        echo "[ERROR] Download failed or file is empty."
+        exit 1
+    fi
 
-    # 4. Add to system PATH
-    $SystemPath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+    echo "[+] Installing AkkuLang..."
 
-    $PathEntries = @($SystemPath -split ";" | Where-Object { $_ })
+    sudo install -m 755 "$TEMP_FILE" "$INSTALL_DIR/$FILE_NAME"
 
-    $AlreadyExists = $PathEntries | Where-Object {
-        $_.TrimEnd("\") -ieq $InstallDir.TrimEnd("\")
-    }
+    echo ""
+    echo "=================================="
+    echo "       INSTALLATION COMPLETE"
+    echo "=================================="
+    echo ""
 
-    if (!$AlreadyExists) {
-        $NewPath = if ($SystemPath) {
-            "$SystemPath;$InstallDir"
-        } else {
-            $InstallDir
-        }
-
-        [Environment]::SetEnvironmentVariable("Path", $NewPath, "Machine")
-        Write-Host "[+] Added AkkuLang to system PATH." -ForegroundColor Green
-    }
-
-    Write-Host "`n==================================" -ForegroundColor Green
-    Write-Host "       INSTALLATION COMPLETE"
-    Write-Host "==================================" -ForegroundColor Green
-
-    Write-Host "`nExecutable: $Destination"
-    Write-Host "Restart terminal to apply PATH changes."
+    echo "Executable: $INSTALL_DIR/$FILE_NAME"
+    echo "Run AkkuLang using: akku"
 }
-catch {
-    Write-Host "`n[ERROR] Installation failed: $_" -ForegroundColor Red
-    exit 1
-}
+
+try_install
