@@ -1,5 +1,16 @@
 $ErrorActionPreference = "Stop"
+# Check Administrator privileges
+$IsAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+    [Security.Principal.WindowsBuiltInRole]::Administrator
+)
 
+if (!$IsAdmin) {
+    Write-Host "[!] Administrator privileges required." -ForegroundColor Yellow
+    Write-Host "[+] Restarting installer as Administrator..."
+
+    Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    exit
+}
 # Configuration
 $InstallDir = "C:\Program Files\AkkuLang"
 $FileName = "main.exe"
