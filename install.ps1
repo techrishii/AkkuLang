@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $InstallDir = Join-Path $env:USERPROFILE "AkkuLang"
 $FileName = "akku.exe"
 
-$DownloadUrl = "https://raw.githubusercontent.com/techrishii/AkkuLang/main/windows/main.exe"
+$DownloadUrl = "https://raw.githubusercontent.com/techrishii/AkkuLang/main/windows/akku.exe"
 
 $Destination = Join-Path $InstallDir $FileName
 
