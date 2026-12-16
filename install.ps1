@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 $InstallDir = "C:\Program Files\AkkuLang"
 $FileName = "main.exe"
 
-$DownloadUrl = "https://raw.githubusercontent.com/techrishii/AkkuLang/main/Windows/main.exe"
+$DownloadUrl = "https://raw.githubusercontent.com/techrishii/AkkuLang/main/windows/main.exe"
 
 $Destination = Join-Path $InstallDir $FileName
 
