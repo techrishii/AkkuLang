@@ -1,73 +1,97 @@
 $ErrorActionPreference = "Stop"
-# Check Administrator privileges
-$IsAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
-    [Security.Principal.WindowsBuiltInRole]::Administrator
-)
 
-if (!$IsAdmin) {
-    Write-Host "[!] Administrator privileges required." -ForegroundColor Yellow
-    Write-Host "[+] Restarting installer as Administrator..."
+# ==========================================
+#             AKKULANG INSTALLER
+# ==========================================
 
-    Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-    exit
-}
-# Configuration
-$InstallDir = "C:\Program Files\AkkuLang"
+$InstallDir = Join-Path $env:USERPROFILE "AkkuLang"
 $FileName = "main.exe"
 
 $DownloadUrl = "https://raw.githubusercontent.com/techrishii/AkkuLang/main/windows/main.exe"
 
 $Destination = Join-Path $InstallDir $FileName
 
-Write-Host "`n==================================" -ForegroundColor Cyan
+Write-Host ""
+Write-Host "==================================" -ForegroundColor Cyan
 Write-Host "         AKKULANG INSTALLER"
-Write-Host "==================================`n" -ForegroundColor Cyan
+Write-Host "==================================" -ForegroundColor Cyan
+Write-Host ""
 
 try {
+
     # 1. Create installation directory
     if (!(Test-Path $InstallDir)) {
-        Write-Host "[+] Creating AkkuLang directory..."
+        Write-Host "[+] Creating AkkuLang directory..." -ForegroundColor Yellow
         New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     }
 
     # 2. Download executable
-    Write-Host "[+] Downloading AkkuLang..."
+    Write-Host "[+] Downloading AkkuLang..." -ForegroundColor Yellow
 
-    Invoke-WebRequest -Uri $DownloadUrl -OutFile $Destination
+    Invoke-WebRequest `
+        -Uri $DownloadUrl `
+        -OutFile $Destination `
+        -UseBasicParsing
 
     # 3. Verify download
     if (!(Test-Path $Destination) -or (Get-Item $Destination).Length -eq 0) {
-        throw "Download failed or file is empty."
+        throw "Download failed or executable is empty."
     }
 
-    # 4. Add to system PATH
-    $SystemPath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+    Write-Host "[+] Download completed successfully." -ForegroundColor Green
 
-    $PathEntries = @($SystemPath -split ";" | Where-Object { $_ })
+    # 4. Add installation directory to USER PATH
+    $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+
+    $PathEntries = @($UserPath -split ";" | Where-Object { $_ })
 
     $AlreadyExists = $PathEntries | Where-Object {
         $_.TrimEnd("\") -ieq $InstallDir.TrimEnd("\")
     }
 
     if (!$AlreadyExists) {
-        $NewPath = if ($SystemPath) {
-            "$SystemPath;$InstallDir"
-        } else {
+
+        $NewPath = if ($UserPath) {
+            "$UserPath;$InstallDir"
+        }
+        else {
             $InstallDir
         }
 
-        [Environment]::SetEnvironmentVariable("Path", $NewPath, "Machine")
-        Write-Host "[+] Added AkkuLang to system PATH." -ForegroundColor Green
+        [Environment]::SetEnvironmentVariable("Path", $NewPath, "User")
+
+        Write-Host "[+] Added AkkuLang to user PATH." -ForegroundColor Green
+    }
+    else {
+        Write-Host "[+] AkkuLang is already in PATH." -ForegroundColor Green
     }
 
-    Write-Host "`n==================================" -ForegroundColor Green
+    # 5. Update current PowerShell session PATH
+    if ($env:Path -notlike "*$InstallDir*") {
+        $env:Path += ";$InstallDir"
+    }
+
+    # 6. Installation complete
+    Write-Host ""
+    Write-Host "==================================" -ForegroundColor Green
     Write-Host "       INSTALLATION COMPLETE"
     Write-Host "==================================" -ForegroundColor Green
 
-    Write-Host "`nExecutable: $Destination"
-    Write-Host "Restart terminal to apply PATH changes."
+    Write-Host ""
+    Write-Host "Installation Directory: $InstallDir"
+    Write-Host "Executable: $Destination"
+
+    Write-Host ""
+    Write-Host "You can now run AkkuLang using:"
+    Write-Host "main.exe" -ForegroundColor Cyan
+
+    Write-Host ""
 }
 catch {
-    Write-Host "`n[ERROR] Installation failed: $_" -ForegroundColor Red
+
+    Write-Host ""
+    Write-Host "[ERROR] Installation failed: $_" -ForegroundColor Red
+    Write-Host ""
+
     exit 1
 }
