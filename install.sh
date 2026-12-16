@@ -1,78 +1,62 @@
-#!/usr/bin/env bash
-
-set -e
+$ErrorActionPreference = "Stop"
 
 # Configuration
-APP_NAME="AkkuLang"
-FILE_NAME="main"
-DOWNLOAD_URL="https://raw.githubusercontent.com/techrishii/AkkuLang/main/main.exe"
+$InstallDir = "C:\Program Files\AkkuLang"
+$FileName = "main.exe"
 
-OS="$(uname -s)"
+$DownloadUrl = "https://raw.githubusercontent.com/techrishii/AkkuLang/main/Windows/main.exe"
 
-echo ""
-echo "=================================="
-echo "         AKKULANG INSTALLER"
-echo "=================================="
-echo ""
+$Destination = Join-Path $InstallDir $FileName
 
-# 1. Detect operating system
-case "$OS" in
-    Linux*)
-        INSTALL_DIR="/usr/local/bin"
-        ;;
-    Darwin*)
-        INSTALL_DIR="/usr/local/bin"
-        ;;
-    *)
-        echo "[ERROR] Unsupported operating system."
-        exit 1
-        ;;
-esac
+Write-Host "`n==================================" -ForegroundColor Cyan
+Write-Host "         AKKULANG INSTALLER"
+Write-Host "==================================`n" -ForegroundColor Cyan
 
-# 2. Check permissions
-if [ ! -w "$INSTALL_DIR" ]; then
-    echo "[+] Administrator permission required."
-    SUDO="sudo"
-else
-    SUDO=""
-fi
+try {
+    # 1. Create installation directory
+    if (!(Test-Path $InstallDir)) {
+        Write-Host "[+] Creating AkkuLang directory..."
+        New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
+    }
 
-# 3. Create installation directory
-echo "[+] Preparing installation directory..."
+    # 2. Download executable
+    Write-Host "[+] Downloading AkkuLang..."
 
-$SUDO mkdir -p "$INSTALL_DIR"
+    Invoke-WebRequest -Uri $DownloadUrl -OutFile $Destination
 
-# 4. Download executable
-echo "[+] Downloading AkkuLang..."
+    # 3. Verify download
+    if (!(Test-Path $Destination) -or (Get-Item $Destination).Length -eq 0) {
+        throw "Download failed or file is empty."
+    }
 
-TEMP_FILE="$(mktemp)"
+    # 4. Add to system PATH
+    $SystemPath = [Environment]::GetEnvironmentVariable("Path", "Machine")
 
-trap 'rm -f "$TEMP_FILE"' EXIT
+    $PathEntries = @($SystemPath -split ";" | Where-Object { $_ })
 
-curl -fL "$DOWNLOAD_URL" -o "$TEMP_FILE"
+    $AlreadyExists = $PathEntries | Where-Object {
+        $_.TrimEnd("\") -ieq $InstallDir.TrimEnd("\")
+    }
 
-# 5. Verify downloaded file
-if [ ! -s "$TEMP_FILE" ]; then
-    echo "[ERROR] Download failed or file is empty."
+    if (!$AlreadyExists) {
+        $NewPath = if ($SystemPath) {
+            "$SystemPath;$InstallDir"
+        } else {
+            $InstallDir
+        }
+
+        [Environment]::SetEnvironmentVariable("Path", $NewPath, "Machine")
+        Write-Host "[+] Added AkkuLang to system PATH." -ForegroundColor Green
+    }
+
+    Write-Host "`n==================================" -ForegroundColor Green
+    Write-Host "       INSTALLATION COMPLETE"
+    Write-Host "==================================" -ForegroundColor Green
+
+    Write-Host "`nExecutable: $Destination"
+    Write-Host "Restart terminal to apply PATH changes."
+}
+catch {
+    Write-Host "`n[ERROR] Installation failed: $_" -ForegroundColor Red
     exit 1
-fi
-
-# 6. Install executable
-echo "[+] Installing AkkuLang..."
-
-$SUDO install -m 755 "$TEMP_FILE" "$INSTALL_DIR/$FILE_NAME"
-
-# 7. Installation complete
-echo ""
-echo "=================================="
-echo "       INSTALLATION COMPLETE"
-echo "=================================="
-echo ""
-
-echo "Executable Location: $INSTALL_DIR/$FILE_NAME"
-
-echo ""
-echo "Run AkkuLang using:"
-echo "akku"
-echo ""
-echo "Installation completed successfully!"
+}
