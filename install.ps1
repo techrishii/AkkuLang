@@ -81,11 +81,6 @@ try {
     Write-Host "Installation Directory: $InstallDir"
     Write-Host "Executable: $Destination"
 
-    Write-Host ""
-    Write-Host "You can now run AkkuLang using:"
-    Write-Host "main.exe" -ForegroundColor Cyan
-
-    Write-Host ""
 }
 catch {
 
